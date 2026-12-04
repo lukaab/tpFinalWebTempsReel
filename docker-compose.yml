@@ -1,0 +1,19 @@
+services:
+  server:
+    build: ./server
+    environment:
+      PORT: 3001
+      CLIENT_URL: http://localhost:3000
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-secret}
+    ports:
+      - "3001:3001"
+
+  client:
+    build: ./client
+    environment:
+      PORT: 3000
+    depends_on:
+      - server
+    ports:
+      - "3000:3000"
+
