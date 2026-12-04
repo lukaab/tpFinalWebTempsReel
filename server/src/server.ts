@@ -126,6 +126,10 @@ admin.on("connection", (socket) => {
       };
 
       polls.push(poll);
+      io.to(poll.room).emit("poll:opened", {
+        poll,
+        results: getResults(poll),
+      });
       ack({ ok: true, message: "Sondage ouvert" });
     },
   );
@@ -198,6 +202,17 @@ io.on("connection", (socket) => {
     socket.join(room);
     participant.room = room;
     sendParticipants(room);
+
+    const currentPoll = polls.find(
+      (poll) => poll.room === room && poll.open,
+    );
+
+    if (currentPoll) {
+      socket.emit("poll:opened", {
+        poll: currentPoll,
+        results: getResults(currentPoll),
+      });
+    }
   });
 
   socket.on("disconnect", () => {

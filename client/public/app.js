@@ -8,6 +8,10 @@ const roomButtons = document.querySelectorAll("[data-room]");
 const currentRoom = document.querySelector("#current-room");
 const roomSection = document.querySelector("#room");
 const participantsList = document.querySelector("#participants");
+const currentPollSection = document.querySelector("#current-poll");
+const pollQuestion = document.querySelector("#poll-question");
+const pollChoices = document.querySelector("#poll-choices");
+const pollResults = document.querySelector("#poll-results");
 const finalPollSection = document.querySelector("#final-poll");
 const finalQuestion = document.querySelector("#final-question");
 const finalResults = document.querySelector("#final-results");
@@ -38,6 +42,8 @@ socket.on("disconnect", () => {
   currentRoom.textContent = "aucune";
   roomSection.hidden = true;
   participantsList.innerHTML = "";
+  currentPollSection.hidden = true;
+  pollResults.innerHTML = "";
   finalPollSection.hidden = true;
   finalResults.innerHTML = "";
 });
@@ -52,6 +58,8 @@ for (const button of roomButtons) {
     socket.emit("room:join", room);
     currentRoom.textContent = room;
     roomSection.hidden = false;
+    currentPollSection.hidden = true;
+    pollResults.innerHTML = "";
     finalPollSection.hidden = true;
     finalResults.innerHTML = "";
   });
@@ -63,11 +71,24 @@ socket.on("room:participants", (pseudos) => {
     .join("");
 });
 
+socket.on("poll:opened", ({ poll, results }) => {
+  pollQuestion.textContent = poll.question;
+  pollChoices.innerHTML = poll.choices
+    .map((choice) => `<li>${choice}</li>`)
+    .join("");
+  pollResults.innerHTML = Object.entries(results)
+    .map(([choice, total]) => `<li>${choice} : ${total}</li>`)
+    .join("");
+  finalPollSection.hidden = true;
+  currentPollSection.hidden = false;
+});
+
 socket.on("poll:closed", ({ poll, results }) => {
   finalQuestion.textContent = poll.question;
   finalResults.innerHTML = Object.entries(results)
     .map(([choice, total]) => `<li>${choice} : ${total}</li>`)
     .join("");
+  currentPollSection.hidden = true;
   finalPollSection.hidden = false;
 });
 
