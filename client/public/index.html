@@ -9,8 +9,20 @@
   <body>
     <main>
       <h1>Sondages en direct</h1>
-      <p>Page participant</p>
-      <p id="status">Connexion au serveur...</p>
+
+      <form id="login-form">
+        <label for="pseudo">Pseudo</label>
+        <input id="pseudo" name="pseudo" type="text" autocomplete="off">
+        <button type="submit">Se connecter</button>
+      </form>
+
+      <p id="login-error" class="error" aria-live="polite"></p>
+
+      <section id="participant" hidden>
+        <h2>Bienvenue <span id="current-pseudo"></span></h2>
+        <p id="status"></p>
+      </section>
+
       <a href="/admin.html">Espace animateur</a>
     </main>
 

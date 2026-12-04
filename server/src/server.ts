@@ -1,6 +1,7 @@
 import cors from "cors";
 import express from "express";
 import { Server } from "socket.io";
+import type { Participant } from "./types.js";
 
 const app = express();
 
@@ -24,11 +25,40 @@ const io = new Server(server, {
   transports: ["websocket"],
 });
 
+const participants = new Map<string, Participant>();
+
+io.use((socket, next) => {
+  const value = socket.handshake.auth.pseudo;
+
+  if (typeof value !== "string" || value.trim() === "") {
+    return next(new Error("Le pseudo est obligatoire."));
+  }
+
+  const pseudo = value.trim();
+  const pseudoIsTaken = [...participants.values()].some(
+    (participant) => participant.pseudo === pseudo,
+  );
+
+  if (pseudoIsTaken) {
+    return next(new Error("Ce pseudo est déjà utilisé"));
+  }
+
+  socket.handshake.auth.pseudo = pseudo;
+  next();
+});
+
 io.on("connection", (socket) => {
-  console.log("Connecté :", socket.id);
+  const participant: Participant = {
+    pseudo: socket.handshake.auth.pseudo,
+    room: null,
+  };
+
+  participants.set(socket.id, participant);
+  console.log("Connecté :", participant.pseudo);
 
   socket.on("disconnect", () => {
-    console.log("Parti :", socket.id);
+    participants.delete(socket.id);
+    console.log("Parti :", participant.pseudo);
   });
 });
 
