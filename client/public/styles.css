@@ -33,6 +33,12 @@ button {
   cursor: pointer;
 }
 
+#rooms {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .error {
   min-height: 24px;
   color: red;

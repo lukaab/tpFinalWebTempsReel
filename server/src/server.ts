@@ -26,6 +26,15 @@ const io = new Server(server, {
 });
 
 const participants = new Map<string, Participant>();
+const rooms = ["Salle 1", "Salle 2", "Salle 3"];
+
+function sendParticipants(room: string) {
+  const pseudos = [...participants.values()]
+    .filter((participant) => participant.room === room)
+    .map((participant) => participant.pseudo);
+
+  io.to(room).emit("room:participants", pseudos);
+}
 
 io.use((socket, next) => {
   const value = socket.handshake.auth.pseudo;
@@ -56,8 +65,28 @@ io.on("connection", (socket) => {
   participants.set(socket.id, participant);
   console.log("Connecté :", participant.pseudo);
 
+  socket.on("room:join", (room: string) => {
+    if (!rooms.includes(room) || participant.room === room) return;
+
+    const previousRoom = participant.room;
+
+    if (previousRoom) {
+      socket.leave(previousRoom);
+      participant.room = null;
+      sendParticipants(previousRoom);
+    }
+
+    socket.join(room);
+    participant.room = room;
+    sendParticipants(room);
+  });
+
   socket.on("disconnect", () => {
+    const room = participant.room;
     participants.delete(socket.id);
+
+    if (room) sendParticipants(room);
+
     console.log("Parti :", participant.pseudo);
   });
 });

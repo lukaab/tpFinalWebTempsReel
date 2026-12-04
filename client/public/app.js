@@ -4,6 +4,10 @@ const loginError = document.querySelector("#login-error");
 const participantSection = document.querySelector("#participant");
 const currentPseudo = document.querySelector("#current-pseudo");
 const status = document.querySelector("#status");
+const roomButtons = document.querySelectorAll("[data-room]");
+const currentRoom = document.querySelector("#current-room");
+const roomSection = document.querySelector("#room");
+const participantsList = document.querySelector("#participants");
 
 const socket = io("http://localhost:3001", {
   autoConnect: false,
@@ -28,9 +32,27 @@ socket.on("connect", () => {
 socket.on("disconnect", () => {
   status.textContent = "Déconnecté du serveur";
   status.className = "disconnected";
+  currentRoom.textContent = "aucune";
+  roomSection.hidden = true;
+  participantsList.innerHTML = "";
 });
 
 socket.on("connect_error", (error) => {
   loginError.textContent = error.message;
+});
+
+for (const button of roomButtons) {
+  button.addEventListener("click", () => {
+    const room = button.dataset.room;
+    socket.emit("room:join", room);
+    currentRoom.textContent = room;
+    roomSection.hidden = false;
+  });
+}
+
+socket.on("room:participants", (pseudos) => {
+  participantsList.innerHTML = pseudos
+    .map((pseudo) => `<li>${pseudo}</li>`)
+    .join("");
 });
 

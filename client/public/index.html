@@ -21,6 +21,20 @@
       <section id="participant" hidden>
         <h2>Bienvenue <span id="current-pseudo"></span></h2>
         <p id="status"></p>
+
+        <h3>Choisir une salle</h3>
+        <div id="rooms">
+          <button type="button" data-room="Salle 1">Salle 1</button>
+          <button type="button" data-room="Salle 2">Salle 2</button>
+          <button type="button" data-room="Salle 3">Salle 3</button>
+        </div>
+
+        <p>Salle actuelle : <strong id="current-room">aucune</strong></p>
+
+        <section id="room" hidden>
+          <h3>Présents dans la salle</h3>
+          <ul id="participants"></ul>
+        </section>
       </section>
 
       <a href="/admin.html">Espace animateur</a>
