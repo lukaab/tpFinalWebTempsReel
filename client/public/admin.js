@@ -9,6 +9,9 @@ const questionInput = document.querySelector("#question");
 const choiceInputs = document.querySelectorAll(".choice");
 const closePollButton = document.querySelector("#close-poll");
 const pollMessage = document.querySelector("#poll-message");
+const adminResultsSection = document.querySelector("#admin-results");
+const adminPoll = document.querySelector("#admin-poll");
+const adminResultsList = document.querySelector("#admin-results-list");
 
 const adminSocket = io("http://localhost:3001/admin", {
   autoConnect: false,
@@ -32,6 +35,7 @@ adminSocket.on("connect", () => {
 adminSocket.on("disconnect", () => {
   adminStatus.textContent = "Déconnecté du serveur";
   adminStatus.className = "disconnected";
+  adminResultsSection.hidden = true;
 });
 
 adminSocket.on("connect_error", (error) => {
@@ -55,6 +59,7 @@ pollForm.addEventListener("submit", (event) => {
     (reply) => {
       pollMessage.textContent = reply.message;
       pollMessage.className = reply.ok ? "connected" : "disconnected";
+      if (reply.ok) adminResultsSection.hidden = true;
     },
   );
 });
@@ -64,4 +69,12 @@ closePollButton.addEventListener("click", () => {
     pollMessage.textContent = reply.message;
     pollMessage.className = reply.ok ? "connected" : "disconnected";
   });
+});
+
+adminSocket.on("poll:results", ({ poll, results }) => {
+  adminPoll.textContent = `${poll.room} - ${poll.question}`;
+  adminResultsList.innerHTML = Object.entries(results)
+    .map(([choice, total]) => `<li>${choice} : ${total}</li>`)
+    .join("");
+  adminResultsSection.hidden = false;
 });

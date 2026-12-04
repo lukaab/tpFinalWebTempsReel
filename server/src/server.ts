@@ -9,7 +9,12 @@ type OpenPollData = {
   choices: string[];
 };
 
-type PollReply = {
+type VoteData = {
+  pollId: number;
+  choice: string;
+};
+
+type Reply = {
   ok: boolean;
   message: string;
 };
@@ -83,7 +88,7 @@ admin.on("connection", (socket) => {
 
   socket.on(
     "poll:open",
-    (data: OpenPollData, ack: (reply: PollReply) => void) => {
+    (data: OpenPollData, ack: (reply: Reply) => void) => {
       if (!data || !rooms.includes(data.room)) {
         return ack({ ok: false, message: "Salle inconnue" });
       }
@@ -136,7 +141,7 @@ admin.on("connection", (socket) => {
 
   socket.on(
     "poll:close",
-    (room: string, ack: (reply: PollReply) => void) => {
+    (room: string, ack: (reply: Reply) => void) => {
       if (!rooms.includes(room)) {
         return ack({ ok: false, message: "Salle inconnue." });
       }
@@ -184,6 +189,7 @@ io.on("connection", (socket) => {
     pseudo: socket.handshake.auth.pseudo,
     room: null,
   };
+  const votedPolls = new Set<number>();
 
   participants.set(socket.id, participant);
   console.log("Connecté :", participant.pseudo);
@@ -214,6 +220,46 @@ io.on("connection", (socket) => {
       });
     }
   });
+
+  socket.on(
+    "poll:vote",
+    (data: VoteData, ack: (reply: Reply) => void) => {
+      const poll = polls.find((item) => item.id === data?.pollId);
+
+      if (!poll || !poll.open) {
+        return ack({ ok: false, message: "Sondage clos" });
+      }
+
+      if (participant.room !== poll.room) {
+        return ack({
+          ok: false,
+          message: "Vous n'êtes pas dans la salle du sondage",
+        });
+      }
+
+      if (!poll.choices.includes(data.choice)) {
+        return ack({ ok: false, message: "Choix inconnu" });
+      }
+
+      if (votedPolls.has(poll.id)) {
+        return ack({ ok: false, message: "Vous avez déjà voté" });
+      }
+
+      const vote: Vote = {
+        pollId: poll.id,
+        pseudo: participant.pseudo,
+        choice: data.choice,
+      };
+
+      votes.push(vote);
+      votedPolls.add(poll.id);
+
+      const update = { poll, results: getResults(poll) };
+      io.to(poll.room).emit("poll:results", update);
+      admin.emit("poll:results", update);
+      ack({ ok: true, message: "Vote accepté" });
+    },
+  );
 
   socket.on("disconnect", () => {
     const room = participant.room;

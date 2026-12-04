@@ -11,10 +11,17 @@ const participantsList = document.querySelector("#participants");
 const currentPollSection = document.querySelector("#current-poll");
 const pollQuestion = document.querySelector("#poll-question");
 const pollChoices = document.querySelector("#poll-choices");
+const voteMessage = document.querySelector("#vote-message");
 const pollResults = document.querySelector("#poll-results");
 const finalPollSection = document.querySelector("#final-poll");
 const finalQuestion = document.querySelector("#final-question");
 const finalResults = document.querySelector("#final-results");
+
+function renderResults(element, results) {
+  element.innerHTML = Object.entries(results)
+    .map(([choice, total]) => `<li>${choice} : ${total}</li>`)
+    .join("");
+}
 
 const socket = io("http://localhost:3001", {
   autoConnect: false,
@@ -43,6 +50,8 @@ socket.on("disconnect", () => {
   roomSection.hidden = true;
   participantsList.innerHTML = "";
   currentPollSection.hidden = true;
+  pollChoices.innerHTML = "";
+  voteMessage.textContent = "";
   pollResults.innerHTML = "";
   finalPollSection.hidden = true;
   finalResults.innerHTML = "";
@@ -59,6 +68,8 @@ for (const button of roomButtons) {
     currentRoom.textContent = room;
     roomSection.hidden = false;
     currentPollSection.hidden = true;
+    pollChoices.innerHTML = "";
+    voteMessage.textContent = "";
     pollResults.innerHTML = "";
     finalPollSection.hidden = true;
     finalResults.innerHTML = "";
@@ -74,20 +85,42 @@ socket.on("room:participants", (pseudos) => {
 socket.on("poll:opened", ({ poll, results }) => {
   pollQuestion.textContent = poll.question;
   pollChoices.innerHTML = poll.choices
-    .map((choice) => `<li>${choice}</li>`)
+    .map(
+      (choice, index) =>
+        `<li><button type="button" data-choice-index="${index}">${choice}</button></li>`,
+    )
     .join("");
-  pollResults.innerHTML = Object.entries(results)
-    .map(([choice, total]) => `<li>${choice} : ${total}</li>`)
-    .join("");
+  voteMessage.textContent = "";
+  renderResults(pollResults, results);
+
+  for (const button of pollChoices.querySelectorAll("button")) {
+    button.addEventListener("click", () => {
+      const choice = poll.choices[Number(button.dataset.choiceIndex)];
+
+      socket.emit("poll:vote", { pollId: poll.id, choice }, (reply) => {
+        voteMessage.textContent = reply.message;
+        voteMessage.className = reply.ok ? "connected" : "disconnected";
+
+        if (reply.ok) {
+          for (const choiceButton of pollChoices.querySelectorAll("button")) {
+            choiceButton.disabled = true;
+          }
+        }
+      });
+    });
+  }
+
   finalPollSection.hidden = true;
   currentPollSection.hidden = false;
 });
 
+socket.on("poll:results", ({ results }) => {
+  renderResults(pollResults, results);
+});
+
 socket.on("poll:closed", ({ poll, results }) => {
   finalQuestion.textContent = poll.question;
-  finalResults.innerHTML = Object.entries(results)
-    .map(([choice, total]) => `<li>${choice} : ${total}</li>`)
-    .join("");
+  renderResults(finalResults, results);
   currentPollSection.hidden = true;
   finalPollSection.hidden = false;
 });
