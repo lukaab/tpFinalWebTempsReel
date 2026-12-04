@@ -24,6 +24,7 @@ form {
 }
 
 input,
+select,
 button {
   padding: 10px;
   font: inherit;

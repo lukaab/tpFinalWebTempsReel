@@ -1,7 +1,18 @@
 import cors from "cors";
 import express from "express";
 import { Server } from "socket.io";
-import type { Participant } from "./types.js";
+import type { Participant, Poll, Vote } from "./types.js";
+
+type OpenPollData = {
+  room: string;
+  question: string;
+  choices: string[];
+};
+
+type PollReply = {
+  ok: boolean;
+  message: string;
+};
 
 const app = express();
 
@@ -27,6 +38,9 @@ const io = new Server(server, {
 
 const participants = new Map<string, Participant>();
 const rooms = ["Salle 1", "Salle 2", "Salle 3"];
+const polls: Poll[] = [];
+const votes: Vote[] = [];
+let nextPollId = 1;
 
 function sendParticipants(room: string) {
   const pseudos = [...participants.values()]
@@ -34,6 +48,18 @@ function sendParticipants(room: string) {
     .map((participant) => participant.pseudo);
 
   io.to(room).emit("room:participants", pseudos);
+}
+
+function getResults(poll: Poll) {
+  const results: Record<string, number> = {};
+
+  for (const choice of poll.choices) {
+    results[choice] = votes.filter(
+      (vote) => vote.pollId === poll.id && vote.choice === choice,
+    ).length;
+  }
+
+  return results;
 }
 
 const admin = io.of("/admin");
@@ -54,6 +80,79 @@ admin.use((socket, next) => {
 
 admin.on("connection", (socket) => {
   console.log("Animateur connecté :", socket.id);
+
+  socket.on(
+    "poll:open",
+    (data: OpenPollData, ack: (reply: PollReply) => void) => {
+      if (!data || !rooms.includes(data.room)) {
+        return ack({ ok: false, message: "Salle inconnue" });
+      }
+
+      if (typeof data.question !== "string" || data.question.trim() === "") {
+        return ack({ ok: false, message: "La question est obligatoire" });
+      }
+
+      if (
+        !Array.isArray(data.choices) ||
+        data.choices.length < 2 ||
+        data.choices.length > 4 ||
+        data.choices.some(
+          (choice) => typeof choice !== "string" || choice.trim() === "",
+        )
+      ) {
+        return ack({
+          ok: false,
+          message: "Le sondage doit avoir entre 2 et 4 choix",
+        });
+      }
+
+      const currentPoll = polls.find(
+        (poll) => poll.room === data.room && poll.open,
+      );
+
+      if (currentPoll) {
+        return ack({
+          ok: false,
+          message: "Un sondage est déjà ouvert dans cette salle.",
+        });
+      }
+
+      const poll: Poll = {
+        id: nextPollId++,
+        room: data.room,
+        question: data.question.trim(),
+        choices: data.choices.map((choice) => choice.trim()),
+        open: true,
+      };
+
+      polls.push(poll);
+      ack({ ok: true, message: "Sondage ouvert" });
+    },
+  );
+
+  socket.on(
+    "poll:close",
+    (room: string, ack: (reply: PollReply) => void) => {
+      if (!rooms.includes(room)) {
+        return ack({ ok: false, message: "Salle inconnue." });
+      }
+
+      const poll = polls.find((item) => item.room === room && item.open);
+
+      if (!poll) {
+        return ack({
+          ok: false,
+          message: "Aucun sondage d'ouvert dans cette salle",
+        });
+      }
+
+      poll.open = false;
+      const results = getResults(poll);
+
+      io.to(room).emit("poll:closed", { poll, results });
+      ack({ ok: true, message: "Sondage clôturé." });
+    },
+  );
 });
 
 io.use((socket, next) => {

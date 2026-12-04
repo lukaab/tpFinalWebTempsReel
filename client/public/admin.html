@@ -20,6 +20,35 @@
 
       <section id="admin" hidden>
         <p id="admin-status" class="connected">Connecté comme animateur</p>
+
+        <form id="poll-form">
+          <label for="poll-room">Salle</label>
+          <select id="poll-room">
+            <option>Salle 1</option>
+            <option>Salle 2</option>
+            <option>Salle 3</option>
+          </select>
+
+          <label for="question">Question</label>
+          <input id="question" type="text" autocomplete="off">
+
+          <label for="choice-1">Choix 1</label>
+          <input id="choice-1" class="choice" type="text" autocomplete="off">
+
+          <label for="choice-2">Choix 2</label>
+          <input id="choice-2" class="choice" type="text" autocomplete="off">
+
+          <label for="choice-3">Choix 3</label>
+          <input id="choice-3" class="choice" type="text" autocomplete="off">
+
+          <label for="choice-4">Choix 4</label>
+          <input id="choice-4" class="choice" type="text" autocomplete="off">
+
+          <button type="submit">Ouvrir le sondage</button>
+          <button id="close-poll" type="button">Clôturer le sondage</button>
+        </form>
+
+        <p id="poll-message" aria-live="polite"></p>
       </section>
 
       <a href="/">Retour à la page participant</a>
