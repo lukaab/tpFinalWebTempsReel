@@ -9,9 +9,24 @@
   <body>
     <main>
       <h1>Espace animateur</h1>
-      <p>La connexion protégée sera ajoutée à l'étape 4</p>
+
+      <form id="admin-login">
+        <label for="token">Token</label>
+        <input id="token" name="token" type="password" autocomplete="off">
+        <button type="submit">Se connecter</button>
+      </form>
+
+      <p id="admin-error" class="error" aria-live="polite"></p>
+
+      <section id="admin" hidden>
+        <p id="admin-status" class="connected">Connecté comme animateur</p>
+      </section>
+
       <a href="/">Retour à la page participant</a>
     </main>
+
+    <script src="http://localhost:3001/socket.io/socket.io.js"></script>
+    <script src="/admin.js"></script>
   </body>
 </html>
 

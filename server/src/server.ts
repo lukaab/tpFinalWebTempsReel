@@ -36,6 +36,26 @@ function sendParticipants(room: string) {
   io.to(room).emit("room:participants", pseudos);
 }
 
+const admin = io.of("/admin");
+
+admin.use((socket, next) => {
+  const token = socket.handshake.auth.token;
+
+  if (
+    typeof token !== "string" ||
+    token === "" ||
+    token !== process.env.ADMIN_TOKEN
+  ) {
+    return next(new Error("Token animateur incorrect."));
+  }
+
+  next();
+});
+
+admin.on("connection", (socket) => {
+  console.log("Animateur connecté :", socket.id);
+});
+
 io.use((socket, next) => {
   const value = socket.handshake.auth.pseudo;
 
